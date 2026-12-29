@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Axial Store | Shop Online</title>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<style>
+:root{--navy:#131921;--navy2:#232f3e;--yellow:#febd69;--orange:#f3a847;--bg:#eaeded;--green:#067d62}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Arial,Helvetica,sans-serif;color:#0f1111}
+.top{background:var(--navy);color:#fff;display:flex;align-items:center;gap:18px;padding:12px 4%;flex-wrap:wrap}
+.logo{font-size:25px;font-weight:800;letter-spacing:.4px;white-space:nowrap}.logo span{color:var(--yellow)}
+.search{display:flex;flex:1;min-width:190px}.search input{width:100%;padding:12px;border:0;font-size:15px;outline:0}.search button{border:0;background:var(--yellow);padding:0 18px;font-size:18px;cursor:pointer}
+.cart-toggle{background:transparent;color:#fff;border:1px solid #647184;padding:10px 14px;border-radius:4px;cursor:pointer;font-weight:bold}
+.nav{background:var(--navy2);color:#fff;padding:11px 4%;display:flex;gap:24px;overflow:auto;white-space:nowrap}.nav a{color:#fff;text-decoration:none;font-size:14px;cursor:pointer}
+.hero{margin:0 auto;min-height:220px;padding:44px 7%;background:linear-gradient(110deg,#172b45,#496d91);color:white;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.hero h1{font-size:clamp(28px,4vw,44px);margin:0 0 12px}.hero p{font-size:17px;max-width:520px;line-height:1.5}.hero .tag{background:#fff;color:#172b45;padding:12px 18px;border-radius:4px;font-weight:bold;display:inline-block}
+.wrap{max-width:1250px;margin:24px auto;padding:0 18px}.toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.toolbar h2{margin:8px 0 16px}.filters{display:flex;gap:8px;flex-wrap:wrap}.filters button{border:1px solid #c7c7c7;background:white;border-radius:20px;padding:8px 14px;cursor:pointer}.filters button.active{background:var(--navy2);color:white}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:16px}.card{background:#fff;border-radius:5px;padding:14px;box-shadow:0 1px 4px #00000012;display:flex;flex-direction:column;min-width:0}.photo{height:170px;display:flex;align-items:center;justify-content:center;background:#f7f8fa;margin-bottom:12px;overflow:hidden}.photo img{width:100%;height:100%;object-fit:contain}.card h3{font-size:16px;margin:5px 0 7px}.desc{font-size:13px;color:#565959;min-height:32px}.price{font-size:20px;font-weight:bold;margin:9px 0}.stock{font-size:12px;color:var(--green);margin-bottom:10px}.add{margin-top:auto;background:#ffd814;border:1px solid #fcd200;border-radius:20px;padding:9px;cursor:pointer}.add:hover{background:#f7ca00}
+.empty{background:white;padding:35px;text-align:center;color:#555;grid-column:1/-1}
+.cart-panel{background:#fff;padding:20px;border-radius:5px;margin-top:24px}.cart-row{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #eee;align-items:center}.qty button{padding:4px 9px;border:1px solid #bbb;background:#fff;border-radius:3px;cursor:pointer}.checkout-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:18px}.field{display:block;margin:10px 0}.field label{display:block;font-size:13px;font-weight:bold;margin-bottom:5px}.field input,.field textarea{width:100%;padding:11px;border:1px solid #aaa;border-radius:4px;font:inherit}.field textarea{min-height:75px;resize:vertical}.pay{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}.pay label{border:1px solid #ccc;padding:10px;border-radius:5px;cursor:pointer}.primary{background:#ffa41c;border:1px solid #ff8f00;border-radius:5px;padding:12px 20px;font-weight:bold;cursor:pointer}.primary:disabled{opacity:.5;cursor:not-allowed}.notice{font-size:13px;color:#555;line-height:1.5}.status{padding:12px;background:#e8f5e9;border-radius:4px;margin-top:12px;display:none}
+footer{background:var(--navy2);color:white;text-align:center;padding:28px;margin-top:35px;font-size:13px}
+@media(max-width:650px){.top{gap:10px}.logo{width:100%}.search{order:2;flex-basis:100%}.cart-toggle{margin-left:auto}.hero{min-height:190px;padding:30px 6%}.hero .tag{display:none}.checkout-grid{grid-template-columns:1fr}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.card{padding:10px}.photo{height:130px}.wrap{padding:0 10px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="logo">AXIAL <span>STORE</span></div>
+  <div class="search"><input id="search" placeholder="Search Axial Store products..." aria-label="Search products"><button id="searchBtn" aria-label="Search">⌕</button></div>
+  <button class="cart-toggle" onclick="document.getElementById('cart').scrollIntoView({behavior:'smooth'})">🛒 Cart (<span id="cartCount">0</span>)</button>
+</header>
+<nav class="nav"><a onclick="filterCategory('All')">All</a><a onclick="filterCategory('Electronics')">Electronics</a><a onclick="filterCategory('Fashion')">Fashion</a><a onclick="filterCategory('Home & Kitchen')">Home & Kitchen</a><a onclick="filterCategory('Accessories')">Accessories</a></nav>
+<section class="hero"><div><h1>Welcome to Axial Store</h1><p>Discover everyday essentials, smart gadgets, fashion and more — all in one place.</p><span class="tag">A better way to shop online</span></div></section>
+<main class="wrap">
+  <div class="toolbar"><h2>Featured products</h2><div class="filters" id="filters"></div></div>
+  <section class="grid" id="products"><div class="empty">Loading products…</div></section>
+  <section class="cart-panel" id="cart">
+    <h2>Your shopping cart</h2><div id="cartLines">Your cart is empty.</div>
+    <h3>Order total: ₹<span id="total">0</span></h3>
+    <div class="checkout-grid">
+      <div>
+        <h3>Delivery details</h3>
+        <div class="field"><label for="name">Full name</label><input id="name" autocomplete="name" placeholder="Your full name"></div>
+        <div class="field"><label for="phone">Mobile number</label><input id="phone" inputmode="numeric" maxlength="10" autocomplete="tel" placeholder="10-digit mobile number"></div>
+        <div class="field"><label for="address">Full delivery address</label><textarea id="address" autocomplete="street-address" placeholder="House number, street, area, city, state"></textarea></div>
+        <div class="field"><label for="pincode">PIN code</label><input id="pincode" inputmode="numeric" maxlength="6" autocomplete="postal-code" placeholder="6-digit PIN code"></div>
+      </div>
+      <div>
+        <h3>Payment method</h3>
+        <div class="pay">
+          <label><input type="radio" name="payment" value="UPI" checked> UPI / Online</label>
+          <label><input type="radio" name="payment" value="COD"> Cash on Delivery</label>
+        </div>
+        <p class="notice" id="paymentNote">UPI checkout is processed securely through Razorpay when the store owner configures live/test API keys. Never enter your UPI PIN on this website.</p>
+        <button class="primary" id="placeOrder">Place order</button>
+        <div class="status" id="status" role="status"></div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer><strong>AXIAL STORE</strong><p>Online shopping made simple.</p><p>Support: add-your-support-email@example.com</p><p>© <span id="year"></span> Axial Store. All rights reserved.</p></footer>
+<script>
+let allProducts=[], cart={}, activeCategory="All", config={};
+const money=n=>Number(n).toLocaleString("en-IN");
+const $=id=>document.getElementById(id);
+async function init(){
+  $("year").textContent=new Date().getFullYear();
+  try{
+    const [p,c]=await Promise.all([fetch("/api/products"),fetch("/api/config")]);
+    if(!p.ok||!c.ok)throw new Error("Could not load store.");
+    allProducts=await p.json();config=await c.json();
+    renderFilters();renderProducts();
+  }catch(e){$("products").innerHTML='<div class="empty">Store could not load. Please refresh the page.</div>';}
+}
+function renderFilters(){
+ const cats=["All",...new Set(allProducts.map(p=>p.category))];
+ $("filters").innerHTML=cats.map(c=>`<button class="${c===activeCategory?'active':''}" onclick="filterCategory(${JSON.stringify(c)})">${escapeHtml(c)}</button>`).join("");
+}
+function filterCategory(c){activeCategory=c;renderFilters();renderProducts();}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function renderProducts(){
+ const q=$("search").value.trim().toLowerCase();
+ const list=allProducts.filter(p=>(activeCategory==="All"||p.category===activeCategory)&&(`${p.name} ${p.category} ${p.description}`).toLowerCase().includes(q));
+ $("products").innerHTML=list.length?list.map(p=>`<article class="card"><div class="photo"><img src="${escapeHtml(p.image||"")}" alt="${escapeHtml(p.name)}" onerror="this.style.display='none';this.parentElement.textContent='🛍️';this.parentElement.style.fontSize='48px'"></div><h3>${escapeHtml(p.name)}</h3><div class="desc">${escapeHtml(p.description||"")}</div><div class="price">₹${money(p.price)}</div><div class="stock">${p.stock>0?"In stock":"Out of stock"}</div><button class="add" ${p.stock<1?"disabled":""} onclick="addToCart(${p.id})">Add to cart</button></article>`).join(""):'<div class="empty">No products found. Try another search.</div>';
+}
+function addToCart(id){const p=allProducts.find(x=>x.id===id);if(!p)return;const current=cart[id]?.qty||0;if(current>=Math.min(10,p.stock)){alert("Maximum available quantity reached.");return;}cart[id]={product:p,qty:current+1};renderCart();}
+function changeQty(id,delta){if(!cart[id])return;cart[id].qty+=delta;if(cart[id].qty<=0)delete cart[id];else if(cart[id].qty>Math.min(10,cart[id].product.stock))cart[id].qty=Math.min(10,cart[id].product.stock);renderCart();}
+function renderCart(){
+ const entries=Object.values(cart),qty=entries.reduce((s,x)=>s+x.qty,0),total=entries.reduce((s,x)=>s+x.qty*x.product.price,0);
+ $("cartCount").textContent=qty;$("total").textContent=money(total);
+ $("cartLines").innerHTML=entries.length?entries.map(x=>`<div class="cart-row"><div><strong>${escapeHtml(x.product.name)}</strong><br>₹${money(x.product.price)} each</div><div class="qty"><button onclick="changeQty(${x.product.id},-1)">−</button> ${x.qty} <button onclick="changeQty(${x.product.id},1)">+</button></div><strong>₹${money(x.qty*x.product.price)}</strong></div>`).join(""):"Your cart is empty.";
+}
+function customerDetails(){
+ const customer={name:$("name").value.trim(),phone:$("phone").value.trim(),address:$("address").value.trim(),pincode:$("pincode").value.trim()};
+ if(customer.name.length<2)throw Error("Enter your full name.");
+ if(!/^[6-9]\\d{9}$/.test(customer.phone))throw Error("Enter a valid 10-digit Indian mobile number.");
+ if(customer.address.length<8)throw Error("Enter your complete delivery address.");
+ if(!/^\\d{6}$/.test(customer.pincode))throw Error("Enter a valid 6-digit PIN code.");
+ if(!Object.keys(cart).length)throw Error("Your cart is empty.");
+ return customer;
+}
+function showStatus(message,ok=true){$("status").style.display="block";$("status").style.background=ok?"#e8f5e9":"#ffebee";$("status").textContent=message;}
+async function placeOrder(){
+ const btn=$("placeOrder");btn.disabled=true;btn.textContent="Please wait…";
+ try{
+  const customer=customerDetails(),items=Object.values(cart).map(x=>({id:x.product.id,qty:x.qty}));
+  const method=document.querySelector('input[name="payment"]:checked').value;
+  if(method==="COD"){
+   const r=await fetch("/api/orders/cod",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({customer,items})});
+   const data=await r.json();if(!r.ok)throw Error(data.error||"Order failed.");
+   showStatus(`Order placed! Your order number is #${data.orderId}. Pay ₹${money(data.total)} when it is delivered.`);
+   cart={};renderCart();
+  }else{
+   if(!config.razorpayEnabled)throw Error("Online UPI is not configured yet. Please choose Cash on Delivery, or contact the store owner.");
+   const r=await fetch("/api/payments/create-order",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({customer,items})});
+   const data=await r.json();if(!r.ok)throw Error(data.error||"Could not start payment.");
+   const options={key:data.keyId,amount:data.amount,currency:data.currency,name:"Axial Store",description:"Order payment",order_id:data.razorpayOrderId,
+    prefill:{name:customer.name,contact:customer.phone},theme:{color:"#232f3e"},
+    handler:async function(response){
+      try{
+       const vr=await fetch("/api/payments/verify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...response,localOrderId:data.localOrderId})});
+       const v=await vr.json();if(!vr.ok)throw Error(v.error||"Payment verification failed.");
+       showStatus(`Payment successful! Your order number is #${v.orderId}.`);
+       cart={};renderCart();
+      }catch(e){showStatus(e.message+" Contact the store with your payment reference.",false);}
+    },
+    modal:{ondismiss:function(){showStatus("Payment window closed. If money was debited, contact the store before trying again.",false);}}
+   };
+   new Razorpay(options).open();
+  }
+ }catch(e){showStatus(e.message,false);}
+ finally{btn.disabled=false;btn.textContent="Place order";}
+}
+$("placeOrder").addEventListener("click",placeOrder);
+$("search").addEventListener("input",renderProducts);
+$("searchBtn").addEventListener("click",renderProducts);
+init();
+</script>
+</body></html>

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Axial Store Admin</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f8;color:#17202a;font-family:Arial,sans-serif}
+header{background:#131921;color:#fff;padding:18px 5%;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header strong{font-size:22px}header span{color:#febd69}
+main{max-width:1100px;margin:28px auto;padding:0 16px}
+.panel{background:white;border-radius:10px;padding:20px;margin-bottom:20px;box-shadow:0 2px 8px #0000000c}
+h2{margin:0 0 16px}.muted{color:#68717d;font-size:13px;line-height:1.5}
+input,textarea,select{width:100%;padding:11px;border:1px solid #ccd2d8;border-radius:6px;font:inherit;margin:5px 0 12px}
+textarea{min-height:75px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+button{background:#ffb84d;border:0;border-radius:6px;padding:11px 16px;font-weight:bold;cursor:pointer}
+button.secondary{background:#e8edf3}button:disabled{opacity:.5}
+.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.msg{padding:10px;border-radius:6px;background:#eef6ff;margin-top:12px;display:none}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:700px}
+th,td{text-align:left;padding:11px;border-bottom:1px solid #e7eaee;vertical-align:top}
+th{background:#f7f8fa}.table-wrap{overflow:auto}
+.login{max-width:520px;margin:55px auto}
+.hidden{display:none}
+@media(max-width:650px){.grid{grid-template-columns:1fr}.panel{padding:15px}}
+</style>
+</head>
+<body>
+<header><strong>AXIAL <span>STORE</span> — Admin</strong><div class="actions"><a href="/" style="color:white">View storefront</a><button class="secondary" id="logout" style="display:none">Log out</button></div></header>
+<main>
+<section class="panel login" id="loginPanel">
+<h2>Admin sign in</h2>
+<p class="muted">Enter the ADMIN_KEY configured by the store owner in the server's private .env file.</p>
+<label>Admin key</label><input id="adminKey" type="password" autocomplete="current-password" placeholder="Enter admin key">
+<button id="loginBtn">Sign in</button><div class="msg" id="loginMsg"></div>
+</section>
+<div id="dashboard" class="hidden">
+<section class="panel">
+<div class="actions" style="justify-content:space-between"><div><h2>Store overview</h2><div class="muted">Manage catalogue and review customer orders.</div></div><button id="refresh">Refresh data</button></div>
+<div id="summary" class="muted" style="margin-top:12px">Loading…</div>
+</section>
+<section class="panel">
+<h2>Add a product</h2>
+<form id="productForm">
+<div class="grid">
+<div><label>Product name</label><input name="name" required maxlength="100" placeholder="Example: Cotton T-shirt"></div>
+<div><label>Category</label><input name="category" required maxlength="60" placeholder="Fashion, Electronics, Home & Kitchen"></div>
+<div><label>Price (INR)</label><input name="price" type="number" min="0" step="1" required placeholder="599"></div>
+<div><label>Available stock</label><input name="stock" type="number" min="0" step="1" value="20" required></div>
+</div>
+<label>Description</label><textarea name="description" maxlength="500" placeholder="Short product description"></textarea>
+<label>Product image URL (optional)</label><input name="image" type="url" placeholder="https://example.com/product.jpg">
+<button type="submit">Add product</button><div class="msg" id="productMsg"></div>
+</form>
+</section>
+<section class="panel">
+<h2>Customer orders</h2>
+<p class="muted">Latest 200 orders. Payment status is shown as recorded by the checkout service.</p>
+<div class="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Payment</th><th>Status</th><th>Date</th></tr></thead><tbody id="orders"><tr><td colspan="7">Loading…</td></tr></tbody></table></div>
+</section>
+</div>
+</main>
+<script>
+let key="";
+const $=id=>document.getElementById(id);
+function message(el,text,ok=true){el.style.display="block";el.style.background=ok?"#e8f5e9":"#ffebee";el.textContent=text;}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+async function api(url,opts={}){const r=await fetch(url,{...opts,headers:{...(opts.headers||{}),"x-admin-key":key}});if(r.status===401)throw Error("Admin key not accepted.");const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Request failed.");return d;}
+async function load(){
+ try{
+  const [orders,products]=await Promise.all([api("/api/admin/orders"),fetch("/api/products").then(r=>r.json())]);
+  $("summary").textContent=`${products.length} active products · ${orders.length} recent orders · Order value: ₹${orders.reduce((s,o)=>s+o.total,0).toLocaleString("en-IN")}`;
+  $("orders").innerHTML=orders.length?orders.map(o=>{
+   let items=[];try{items=JSON.parse(o.items_json)}catch{}
+   return `<tr><td>#${o.id}</td><td><strong>${esc(o.customer_name)}</strong><br>${esc(o.phone)}<br>${esc(o.address)}, ${esc(o.pincode)}</td><td>${items.map(i=>`${esc(i.name)} × ${i.qty}`).join("<br>")}</td><td>₹${Number(o.total).toLocaleString("en-IN")}</td><td>${esc(o.payment_method)}<br>${esc(o.payment_status)}</td><td>${esc(o.order_status)}</td><td>${esc(o.created_at)}</td></tr>`;
+  }).join(""):'<tr><td colspan="7">No orders yet.</td></tr>';
+ }catch(e){message($("loginMsg"),e.message,false);logout();}
+}
+function showDashboard(){ $("loginPanel").classList.add("hidden");$("dashboard").classList.remove("hidden");$("logout").style.display="inline-block";load();}
+function logout(){key="";$("dashboard").classList.add("hidden");$("loginPanel").classList.remove("hidden");$("logout").style.display="none";$("adminKey").value="";}
+$("loginBtn").onclick=async()=>{key=$("adminKey").value.trim();try{await api("/api/admin/orders");showDashboard();}catch(e){key="";message($("loginMsg"),e.message,false);}};
+$("logout").onclick=logout;$("refresh").onclick=load;
+$("productForm").onsubmit=async e=>{
+ e.preventDefault();const f=new FormData(e.target);const body=Object.fromEntries(f.entries());body.price=Number(body.price);body.stock=Number(body.stock);
+ try{const r=await api("/api/admin/products",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});message($("productMsg"),`Product added successfully. Product ID: ${r.id}`);e.target.reset();await load();}
+ catch(err){message($("productMsg"),err.message,false);}
+};
+</script>
+</body></html>
